@@ -1,0 +1,112 @@
+---
+import '../styles/global.css';
+import SiteHeader from '../components/SiteHeader.astro';
+import SiteFooter from '../components/SiteFooter.astro';
+
+interface Props {
+  title: string;
+  description: string;
+  noindex?: boolean;
+}
+
+const { title, description, noindex = false } = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site).href;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex" />}
+    <meta name="theme-color" content="#111519" />
+    <meta name="generator" content={Astro.generator} />
+
+    {/* TODO: generate asset/og-image.png (1200x630) for the new identity, then
+        add og:image / twitter:image and switch the card to summary_large_image.
+        Omitted rather than pointed at a file that does not exist. */}
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Overlake" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicons/favicon-32x32.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/favicons/apple-touch-icon.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/favicons/android-chrome-192x192.png" />
+    <link rel="icon" type="image/png" sizes="512x512" href="/favicons/android-chrome-512x512.png" />
+
+    {/* Flags JS as available so scroll-reveal may hide elements. Without it the
+        stylesheet keeps everything visible, so the page never depends on JS. */}
+    <script is:inline>
+      document.documentElement.classList.add('js');
+    </script>
+  </head>
+
+  <body class="flex min-h-svh flex-col">
+    <a href="#main" class="skip-link">Skip to content</a>
+
+    <SiteHeader />
+
+    <main id="main" class="flex-1">
+      <slot />
+    </main>
+
+    <SiteFooter />
+
+    <style is:global>
+      .skip-link {
+        position: fixed;
+        top: 0.75rem;
+        left: 0.75rem;
+        z-index: 100;
+        transform: translateY(-200%);
+        border-radius: 6px;
+        background-color: var(--color-brand);
+        color: var(--color-void);
+        padding: 0.5rem 1rem;
+        font-weight: 600;
+        text-decoration: none;
+        transition: transform 0.2s var(--ease-smooth);
+      }
+
+      .skip-link:focus-visible {
+        transform: translateY(0);
+      }
+    </style>
+
+    <script>
+      /* Scroll reveal. Elements marked .reveal are released once seen; the
+         stylesheet keeps them visible if this never runs. */
+      const targets = document.querySelectorAll<HTMLElement>('.reveal');
+
+      if (targets.length) {
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          targets.forEach((el) => el.setAttribute('data-revealed', ''));
+        } else {
+          const observer = new IntersectionObserver(
+            (entries) => {
+              for (const entry of entries) {
+                if (!entry.isIntersecting) continue;
+                const el = entry.target as HTMLElement;
+                const delay = Number(el.dataset.revealDelay ?? 0);
+                window.setTimeout(() => el.setAttribute('data-revealed', ''), delay);
+                observer.unobserve(el);
+              }
+            },
+            { rootMargin: '0px 0px -12% 0px', threshold: 0.05 },
+          );
+
+          targets.forEach((el) => observer.observe(el));
+        }
+      }
+    </script>
+  </body>
+</html>

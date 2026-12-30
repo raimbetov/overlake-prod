@@ -1,0 +1,16 @@
+---
+interface Props {
+  /** Mono index label, e.g. "01 / Work". */
+  eyebrow: string;
+  title: string;
+  lede?: string;
+}
+
+const { eyebrow, title, lede } = Astro.props;
+---
+
+<div class="reveal">
+  <p class="label text-brand">{eyebrow}</p>
+  <h2 class="text-headline text-ink mt-5 max-w-[20ch]">{title}</h2>
+  {lede && <p class="text-lede text-ink-muted mt-5 max-w-[56ch]">{lede}</p>}
+</div>

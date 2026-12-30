@@ -108,3 +108,10 @@ node_modules/
 .claude/
 .codex
 CLAUDE.md
+
+# Astro
+dist/
+.astro/
+
+# Vercel
+.vercel/

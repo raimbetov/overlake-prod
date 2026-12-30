@@ -1,0 +1,83 @@
+---
+import Wordmark from './Wordmark.astro';
+
+const links = [
+  { href: '/#work', label: 'Work' },
+  { href: '/#approach', label: 'Approach' },
+  { href: '/#contact', label: 'Contact' },
+];
+---
+
+<header class="site-header" data-site-header>
+  <div class="shell flex h-16 items-center justify-between gap-6">
+    <Wordmark />
+
+    <nav aria-label="Primary" class="flex items-center gap-1 sm:gap-2">
+      {
+        links.map((link) => (
+          <a
+            href={link.href}
+            class="label text-ink-faint hover:text-ink rounded px-2 py-2 transition-colors duration-200 sm:px-3"
+          >
+            {link.label}
+          </a>
+        ))
+      }
+    </nav>
+  </div>
+  <div class="header-rule"></div>
+</header>
+
+<style>
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    backdrop-filter: blur(14px) saturate(140%);
+    background-color: color-mix(in oklch, var(--color-void) 72%, transparent);
+    transition: background-color 0.3s var(--ease-smooth);
+  }
+
+  .header-rule {
+    height: 1px;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      var(--color-line) 20%,
+      var(--color-line) 80%,
+      transparent
+    );
+    opacity: 0;
+    transition: opacity 0.3s var(--ease-smooth);
+  }
+
+  .site-header[data-scrolled] .header-rule {
+    opacity: 1;
+  }
+
+  .site-header[data-scrolled] {
+    background-color: color-mix(in oklch, var(--color-void) 88%, transparent);
+  }
+
+  /* Three letterspaced mono labels do not fit beside the wordmark on a narrow
+     phone — tighten them rather than hiding navigation behind a menu. */
+  @media (width < 26rem) {
+    nav a {
+      font-size: 0.62rem;
+      letter-spacing: 0.08em;
+      padding-inline: 0.3rem;
+    }
+  }
+</style>
+
+<script>
+  const header = document.querySelector<HTMLElement>('[data-site-header]');
+
+  if (header) {
+    const sync = () => {
+      header.toggleAttribute('data-scrolled', window.scrollY > 12);
+    };
+    sync();
+    window.addEventListener('scroll', sync, { passive: true });
+  }
+</script>

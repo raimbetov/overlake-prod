@@ -1,0 +1,664 @@
+---
+/**
+ * FiberBody — the hero specimen.
+ *
+ * The Overlake mark (a disc crossed by fibres) as a solid: twisted bundles
+ * run edge to edge through a ball, held in a fine surface weave. Strands carry
+ * periodic light/dark banding, after the D-period of collagen fibrils. The
+ * body turns slowly and parts under the pointer.
+ *
+ * Points are accumulated into a density buffer and tone-mapped once per frame,
+ * so overlapping fibres brighten as they would in a micrograph. WebGL2 does the
+ * work where it can; a Canvas 2D painter with the same maths covers the rest.
+ * No dependencies.
+ *
+ * Decorative only — aria-hidden, and the page reads identically without it.
+ */
+interface Props {
+  class?: string;
+}
+
+const { class: className = '' } = Astro.props;
+---
+
+<div class:list={['fiber-body', className]} aria-hidden="true">
+  <canvas data-fiber-body></canvas>
+</div>
+
+<style>
+  .fiber-body {
+    pointer-events: none;
+  }
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+</style>
+
+<script>
+  const MAX_DPR = 2;
+  const MAX_SIDE = 1200; // device pixels; bounds the per-frame cost
+  const TURN = 0.16; // radians per second
+  const TILT = 0.38;
+  const FILL = 0.43; // ball radius as a share of the canvas's short side
+  const REACH = 0.52; // pointer influence, in ball radii
+  const PUSH = 0.17;
+
+  /* Density ramp, thin to dense: sRGB equivalents of --color-brand-deep,
+     --color-brand, --color-brand-bright and --color-ink in global.css.
+     ImageData cannot take oklch(). */
+  const RAMP = [
+    [0, 94, 151],
+    [48, 173, 246],
+    [129, 215, 255],
+    [245, 247, 250],
+  ];
+
+  type Vec = [number, number, number];
+
+  /* Seeded, so every visit sees the same specimen. */
+  function makeRandom(seed: number) {
+    return () => {
+      seed = (seed + 0x6d2b79f5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  const cross = (a: Vec, b: Vec): Vec => [
+    a[1] * b[2] - a[2] * b[1],
+    a[2] * b[0] - a[0] * b[2],
+    a[0] * b[1] - a[1] * b[0],
+  ];
+
+  const unit = (v: Vec): Vec => {
+    const l = Math.hypot(v[0], v[1], v[2]) || 1;
+    return [v[0] / l, v[1] / l, v[2] / l];
+  };
+
+  /** Points as flat [x, y, z, weight, phase] records in unit-ball space. */
+  function buildSpecimen(detail: number): Float32Array {
+    const rand = makeRandom(67);
+    const out: number[] = [];
+
+    const onSphere = (): Vec => {
+      const z = rand() * 2 - 1;
+      const a = rand() * Math.PI * 2;
+      const r = Math.sqrt(1 - z * z);
+      return [r * Math.cos(a), r * Math.sin(a), z];
+    };
+
+    // Bundles: bowed chords, each a twisted rope of strands frayed at the ends.
+    const BUNDLES = 17;
+    for (let b = 0; b < BUNDLES; b++) {
+      const from = onSphere();
+      let to = onSphere();
+      // Reject short chords; they read as knots on the surface.
+      while (Math.hypot(from[0] - to[0], from[1] - to[1], from[2] - to[2]) < 1.35) {
+        to = onSphere();
+      }
+      const bow = onSphere();
+      const bend = 0.35 + rand() * 0.4;
+      const mid: Vec = [bow[0] * bend, bow[1] * bend, bow[2] * bend];
+
+      const girth = 0.026 + rand() * 0.04;
+      const twist = (rand() < 0.5 ? -1 : 1) * (5 + rand() * 5);
+      const phase = rand() * Math.PI * 2;
+      const strands = Math.round(14 + girth * 320);
+      const steps = Math.round(400 * detail);
+
+      for (let k = 0; k < strands; k++) {
+        const spread = Math.sqrt(rand()) * girth;
+        const angle = rand() * Math.PI * 2;
+        const strength = 0.45 + rand() * 0.75;
+
+        for (let i = 0; i <= steps; i++) {
+          const s = (i + rand() * 0.6) / steps;
+          const q = 1 - s;
+          const tangent = unit([
+            q * (mid[0] - from[0]) + s * (to[0] - mid[0]),
+            q * (mid[1] - from[1]) + s * (to[1] - mid[1]),
+            q * (mid[2] - from[2]) + s * (to[2] - mid[2]),
+          ]);
+          const side = unit(cross(tangent, bow));
+          const up = cross(side, tangent);
+          const end = Math.abs(2 * s - 1);
+          const rho = spread * (1 + 2.1 * end ** 5);
+          const u = Math.cos(angle + twist * s) * rho;
+          const v = Math.sin(angle + twist * s) * rho;
+          const band = 0.62 + 0.38 * Math.sin(s * 150);
+
+          out.push(
+            q * q * from[0] + 2 * q * s * mid[0] + s * s * to[0] + side[0] * u + up[0] * v,
+            q * q * from[1] + 2 * q * s * mid[1] + s * s * to[1] + side[1] * u + up[1] * v,
+            q * q * from[2] + 2 * q * s * mid[2] + s * s * to[2] + side[2] * u + up[2] * v,
+            strength * band * (1 - 0.45 * end ** 6),
+            phase,
+          );
+        }
+      }
+    }
+
+    // Surface weave: fine arcs hugging the ball, which give it a silhouette.
+    const WEAVE = 170;
+    for (let k = 0; k < WEAVE; k++) {
+      const a = onSphere();
+      const b = unit(cross(a, onSphere()));
+      const span = 0.7 + rand() * 1.7;
+      const wander = 0.03 + rand() * 0.07;
+      const wave = 2 + rand() * 3;
+      const phase = rand() * Math.PI * 2;
+      const normal = cross(a, b);
+      const shell = 0.965 + rand() * 0.035;
+      const steps = Math.round(span * 190 * detail);
+
+      for (let i = 0; i <= steps; i++) {
+        const s = i / steps;
+        const c = Math.cos(s * span);
+        const d = Math.sin(s * span);
+        const w = Math.sin(s * span * wave + phase) * wander;
+        const p = unit([
+          a[0] * c + b[0] * d + normal[0] * w,
+          a[1] * c + b[1] * d + normal[1] * w,
+          a[2] * c + b[2] * d + normal[2] * w,
+        ]);
+        out.push(p[0] * shell, p[1] * shell, p[2] * shell, 0.5 * Math.sin(Math.PI * s), phase);
+      }
+    }
+
+    return new Float32Array(out);
+  }
+
+  /** RGBA lookup from quantised density, so tone-mapping is one read a pixel. */
+  const LUT_SIZE = 2048;
+  const LUT_MAX = 6;
+  function buildLut(): Uint32Array {
+    const bytes = new Uint8ClampedArray(LUT_SIZE * 4);
+    for (let i = 0; i < LUT_SIZE; i++) {
+      const density = (i / (LUT_SIZE - 1)) * LUT_MAX;
+      const tone = 1 - Math.exp(-density * 0.55);
+      const at = tone * (RAMP.length - 1);
+      const lo = Math.min(RAMP.length - 2, Math.floor(at));
+      for (let c = 0; c < 3; c++) {
+        bytes[i * 4 + c] = RAMP[lo][c] + (RAMP[lo + 1][c] - RAMP[lo][c]) * (at - lo);
+      }
+      bytes[i * 4 + 3] = 255 * (1 - Math.exp(-density * 1.5));
+    }
+    return new Uint32Array(bytes.buffer);
+  }
+
+  /** Everything that varies between frames. Lengths are in device pixels. */
+  type View = {
+    radius: number; gain: number; clock: number;
+    cosY: number; sinY: number; cosX: number; sinX: number;
+    px: number; py: number; power: number;
+  };
+
+  type Painter = {
+    frameMs: number;
+    setup(width: number, height: number, points: Float32Array): void;
+    paint(view: View): void;
+  };
+
+  /* The two painters below implement the same projection, strain and tone
+     curve. Change one and the other has to follow. */
+
+  const POINT_VERT = `#version 300 es
+    layout(location = 0) in vec3 position;
+    layout(location = 1) in vec2 strand; // weight, phase
+    uniform vec2 size;
+    uniform vec4 turn; // cosY, sinY, cosX, sinX
+    uniform vec3 pointer; // x, y, power
+    uniform float radius, gain, clock;
+    flat out vec2 corner;
+    flat out vec2 offset;
+    flat out float weight;
+
+    void main() {
+      vec3 p = position * (1.0 + 0.014 * sin(clock * 0.8 + strand.y));
+      float rx = p.x * turn.x + p.z * turn.y;
+      float rz = p.z * turn.x - p.x * turn.y;
+      float ry = p.y * turn.z - rz * turn.w;
+      float z = p.y * turn.w + rz * turn.z;
+
+      vec2 at = vec2(rx, ry) / (1.0 - z * 0.16);
+      float near = (z + 1.0) * 0.5;
+      float w = strand.x * (0.13 + 0.87 * near * near);
+
+      vec2 away = at - pointer.xy;
+      float d = length(away) + 1e-4;
+      if (pointer.z > 0.003 && d < ${REACH.toFixed(3)}) {
+        float fall = 1.0 - d / ${REACH.toFixed(3)};
+        // Near fibres part more than far ones, so the strain has depth.
+        float strain = fall * fall * pointer.z * (0.35 + 0.65 * near);
+        at += away * (strain * ${PUSH.toFixed(3)} * min(1.0, d * 8.0)) / d;
+        w *= 1.0 + strain * 1.8;
+      }
+
+      // A 2px point centred on a pixel corner covers exactly the four pixels
+      // of a bilinear splat, so motion stays smooth below one pixel.
+      vec2 screen = size * 0.5 + at * radius;
+      corner = floor(screen);
+      offset = screen - corner;
+      weight = w * gain;
+      gl_Position = vec4((corner + 1.0) / size * 2.0 - 1.0, 0.0, 1.0);
+      gl_PointSize = 2.0;
+    }`;
+
+  const POINT_FRAG = `#version 300 es
+    precision highp float;
+    flat in vec2 corner;
+    flat in vec2 offset;
+    flat in float weight;
+    out vec4 density;
+
+    void main() {
+      vec2 cell = floor(gl_FragCoord.xy) - corner;
+      vec2 share = mix(1.0 - offset, offset, cell);
+      density = vec4(weight * share.x * share.y, 0.0, 0.0, 1.0);
+    }`;
+
+  const TONE_VERT = `#version 300 es
+    void main() {
+      vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2);
+      gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
+    }`;
+
+  // The density buffer runs top-down like the 2D canvas; flip it on the way out.
+  const TONE_FRAG = `#version 300 es
+    precision highp float;
+    uniform sampler2D density;
+    uniform sampler2D lut;
+    out vec4 color;
+
+    void main() {
+      ivec2 at = ivec2(gl_FragCoord.xy);
+      at.y = textureSize(density, 0).y - 1 - at.y;
+      float d = texelFetch(density, at, 0).r;
+      int i = int(min(d / ${LUT_MAX.toFixed(1)}, 1.0) * ${(LUT_SIZE - 1).toFixed(1)});
+      vec4 tone = texelFetch(lut, ivec2(i, 0), 0);
+      color = vec4(tone.rgb * tone.a, tone.a);
+    }`;
+
+  /** Null when the GPU path is missing or would be emulated in software. */
+  function createGpuPainter(canvas: HTMLCanvasElement): Painter | null {
+    const gl = canvas.getContext('webgl2', {
+      antialias: false,
+      depth: false,
+      failIfMajorPerformanceCaveat: true,
+    });
+    if (!gl) return null;
+
+    function link(vert: string, frag: string) {
+      const program = gl!.createProgram()!;
+      for (const [type, source] of [
+        [gl!.VERTEX_SHADER, vert],
+        [gl!.FRAGMENT_SHADER, frag],
+      ] as const) {
+        const shader = gl!.createShader(type)!;
+        gl!.shaderSource(shader, source);
+        gl!.compileShader(shader);
+        gl!.attachShader(program, shader);
+      }
+      gl!.linkProgram(program);
+      return gl!.getProgramParameter(program, gl!.LINK_STATUS) ? program : null;
+    }
+
+    function build() {
+      // Rendering to a float target is what makes the accumulation possible.
+      if (!gl!.getExtension('EXT_color_buffer_float')) return null;
+      if (gl!.getParameter(gl!.ALIASED_POINT_SIZE_RANGE)[1] < 2) return null;
+
+      const splat = link(POINT_VERT, POINT_FRAG);
+      const tone = link(TONE_VERT, TONE_FRAG);
+      if (!splat || !tone) return null;
+
+      const cloud = gl!.createVertexArray();
+      gl!.bindVertexArray(cloud);
+      gl!.bindBuffer(gl!.ARRAY_BUFFER, gl!.createBuffer());
+      gl!.enableVertexAttribArray(0);
+      gl!.vertexAttribPointer(0, 3, gl!.FLOAT, false, 20, 0);
+      gl!.enableVertexAttribArray(1);
+      gl!.vertexAttribPointer(1, 2, gl!.FLOAT, false, 20, 12);
+
+      const texture = (unit: number) => {
+        const tex = gl!.createTexture();
+        gl!.activeTexture(gl!.TEXTURE0 + unit);
+        gl!.bindTexture(gl!.TEXTURE_2D, tex);
+        gl!.texParameteri(gl!.TEXTURE_2D, gl!.TEXTURE_MIN_FILTER, gl!.NEAREST);
+        gl!.texParameteri(gl!.TEXTURE_2D, gl!.TEXTURE_MAG_FILTER, gl!.NEAREST);
+        return tex;
+      };
+      texture(1);
+      gl!.texImage2D(
+        gl!.TEXTURE_2D, 0, gl!.RGBA8, LUT_SIZE, 1, 0, gl!.RGBA, gl!.UNSIGNED_BYTE,
+        new Uint8Array(buildLut().buffer),
+      );
+      const field = texture(0); // left bound on unit 0 for setup()
+
+      gl!.useProgram(tone);
+      gl!.uniform1i(gl!.getUniformLocation(tone, 'density'), 0);
+      gl!.uniform1i(gl!.getUniformLocation(tone, 'lut'), 1);
+      gl!.blendFunc(gl!.ONE, gl!.ONE);
+
+      const at = (name: string) => gl!.getUniformLocation(splat, name);
+      return {
+        splat, tone, cloud, field,
+        target: gl!.createFramebuffer(),
+        size: at('size'), turn: at('turn'), pointer: at('pointer'),
+        radius: at('radius'), gain: at('gain'), clock: at('clock'),
+      };
+    }
+
+    let parts = build();
+    if (!parts) return null;
+
+    let width = 0;
+    let height = 0;
+    let points: Float32Array | null = null;
+    let uploaded: Float32Array | null = null;
+    let last: View | null = null;
+
+    const painter: Painter = {
+      frameMs: 1000 / 60,
+
+      setup(w, h, cloud) {
+        width = w;
+        height = h;
+        points = cloud;
+        if (!parts) return;
+
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, w, h, 0, gl.RED, gl.HALF_FLOAT, null);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, parts.target);
+        gl.framebufferTexture2D(
+          gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, parts.field, 0,
+        );
+        if (uploaded !== cloud) {
+          gl.bufferData(gl.ARRAY_BUFFER, cloud, gl.STATIC_DRAW);
+          uploaded = cloud;
+        }
+        gl.viewport(0, 0, w, h);
+      },
+
+      paint(view) {
+        last = view;
+        if (!parts || !points) return;
+
+        gl.bindFramebuffer(gl.FRAMEBUFFER, parts.target);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+        gl.useProgram(parts.splat);
+        gl.uniform2f(parts.size, width, height);
+        gl.uniform4f(parts.turn, view.cosY, view.sinY, view.cosX, view.sinX);
+        gl.uniform3f(parts.pointer, view.px, view.py, view.power);
+        gl.uniform1f(parts.radius, view.radius);
+        gl.uniform1f(parts.gain, view.gain);
+        gl.uniform1f(parts.clock, view.clock);
+        gl.enable(gl.BLEND);
+        gl.drawArrays(gl.POINTS, 0, points.length / 5);
+
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.useProgram(parts.tone);
+        gl.disable(gl.BLEND);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+      },
+    };
+
+    canvas.addEventListener('webglcontextlost', (event) => {
+      event.preventDefault(); // without this the context is never restored
+      parts = null;
+    });
+    canvas.addEventListener('webglcontextrestored', () => {
+      parts = build();
+      uploaded = null;
+      if (points) painter.setup(width, height, points);
+      if (last) painter.paint(last);
+    });
+
+    return painter;
+  }
+
+  function createCpuPainter(canvas: HTMLCanvasElement): Painter | null {
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+
+    const lut = buildLut();
+    let points: Float32Array = new Float32Array(0);
+    let width = 0;
+    let height = 0;
+    let density = new Float32Array(0);
+    let image: ImageData | null = null;
+    let pixels: Uint32Array = new Uint32Array(0);
+
+    return {
+      frameMs: 1000 / 30,
+
+      setup(w, h, cloud) {
+        width = w;
+        height = h;
+        points = cloud;
+        density = new Float32Array(w * h);
+        image = ctx.createImageData(w, h);
+        pixels = new Uint32Array(image.data.buffer);
+      },
+
+      paint({ radius, gain, clock, cosY, sinY, cosX, sinX, px: pointerX, py: pointerY, power }) {
+        if (!image) return;
+        density.fill(0);
+
+        const cx = width / 2;
+        const cy = height / 2;
+        const reach2 = REACH * REACH;
+        const touching = power > 0.003;
+
+        // Points come in runs sharing a phase, so the sine is needed once a run.
+        let phase = NaN;
+        let breathe = 1;
+
+        for (let i = 0; i < points.length; i += 5) {
+          if (points[i + 4] !== phase) {
+            phase = points[i + 4];
+            breathe = 1 + 0.014 * Math.sin(clock * 0.8 + phase);
+          }
+          const px = points[i] * breathe;
+          const py = points[i + 1] * breathe;
+          const pz = points[i + 2] * breathe;
+
+          const rx = px * cosY + pz * sinY;
+          const rz = pz * cosY - px * sinY;
+          const ry = py * cosX - rz * sinX;
+          const z = py * sinX + rz * cosX;
+
+          const perspective = 1 / (1 - z * 0.16);
+          let x = rx * perspective;
+          let y = ry * perspective;
+          const near = (z + 1) * 0.5;
+          let weight = points[i + 3] * (0.13 + 0.87 * near * near);
+
+          if (touching) {
+            const dx = x - pointerX;
+            const dy = y - pointerY;
+            const d2 = dx * dx + dy * dy;
+            if (d2 < reach2) {
+              const d = Math.sqrt(d2) + 1e-4;
+              const fall = 1 - d / REACH;
+              // Near fibres part more than far ones, so the strain has depth.
+              const strain = fall * fall * power * (0.35 + 0.65 * near);
+              const shift = (strain * PUSH * Math.min(1, d * 8)) / d;
+              x += dx * shift;
+              y += dy * shift;
+              weight *= 1 + strain * 1.8;
+            }
+          }
+
+          const sx = cx + x * radius;
+          const sy = cy + y * radius;
+          const ix = sx | 0;
+          const iy = sy | 0;
+          if (sx < 0 || sy < 0 || ix >= width - 1 || iy >= height - 1) continue;
+
+          // Bilinear splat: sub-pixel motion stays smooth instead of shimmering.
+          const fx = sx - ix;
+          const fy = sy - iy;
+          const w = weight * gain;
+          const at = iy * width + ix;
+          density[at] += w * (1 - fx) * (1 - fy);
+          density[at + 1] += w * fx * (1 - fy);
+          density[at + width] += w * (1 - fx) * fy;
+          density[at + width + 1] += w * fx * fy;
+        }
+
+        const toLut = (LUT_SIZE - 1) / LUT_MAX;
+        for (let i = 0; i < density.length; i++) {
+          const d = density[i];
+          pixels[i] = d === 0 ? 0 : lut[d >= LUT_MAX ? LUT_SIZE - 1 : (d * toLut) | 0];
+        }
+        ctx.putImageData(image, 0, 0);
+      },
+    };
+  }
+
+  function initFiberBody(canvas: HTMLCanvasElement) {
+    let painter = createGpuPainter(canvas);
+    if (!painter) {
+      // A canvas that has handed out a WebGL context cannot give a 2D one.
+      const fresh = canvas.cloneNode() as HTMLCanvasElement;
+      canvas.replaceWith(fresh);
+      canvas = fresh;
+      painter = createCpuPainter(canvas);
+    }
+    if (!painter) return;
+    const { frameMs, setup, paint: draw } = painter;
+
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+    let points: Float32Array = new Float32Array(0);
+    let detail = 0;
+    let width = 0;
+    let height = 0;
+
+    let clock = 0;
+    let previous = 0;
+    let rafId = 0;
+    let inView = false;
+
+    // Pointer in ball radii from the centre; `power` eases contact in and out.
+    const pointer = { x: 0, y: 0, tx: 0, ty: 0, power: 0, tPower: 0 };
+
+    function resize() {
+      const cssW = canvas.clientWidth;
+      const cssH = canvas.clientHeight;
+      if (!cssW || !cssH) return;
+
+      const scale = Math.min(
+        window.devicePixelRatio || 1,
+        MAX_DPR,
+        MAX_SIDE / Math.max(cssW, cssH),
+      );
+      width = canvas.width = Math.round(cssW * scale);
+      height = canvas.height = Math.round(cssH * scale);
+
+      // Points follow canvas size, so strands stay continuous on a large one
+      // and a phone does less work. Stepped, so a resize rarely rebuilds.
+      const wanted = Math.min(1.5, Math.max(0.6, Math.ceil(Math.min(width, height) / 200) * 0.25));
+      if (wanted !== detail) {
+        detail = wanted;
+        points = buildSpecimen(detail);
+      }
+      setup(width, height, points);
+      paint();
+    }
+
+    function paint() {
+      if (!width) return;
+      const radius = Math.min(width, height) * FILL;
+      const spin = 0.6 + clock * TURN;
+      const tilt = TILT + Math.sin(clock * 0.21) * 0.07;
+      draw({
+        radius,
+        // Keep brightness steady across canvas sizes and point counts.
+        gain: (0.85 * (radius / 260) ** 1.45) / detail,
+        clock,
+        cosY: Math.cos(spin),
+        sinY: Math.sin(spin),
+        cosX: Math.cos(tilt),
+        sinX: Math.sin(tilt),
+        px: pointer.x,
+        py: pointer.y,
+        power: pointer.power,
+      });
+    }
+
+    function tick(now: number) {
+      rafId = requestAnimationFrame(tick);
+      const elapsed = now - previous;
+      if (elapsed < frameMs - 2) return;
+      previous = now;
+
+      // Clamped, so returning to the tab does not jump the rotation.
+      const dt = Math.min(elapsed, 100) / 1000;
+      clock += dt;
+      const follow = 1 - Math.exp(-dt * 9);
+      pointer.x += (pointer.tx - pointer.x) * follow;
+      pointer.y += (pointer.ty - pointer.y) * follow;
+      pointer.power += (pointer.tPower - pointer.power) * (1 - Math.exp(-dt * 4));
+      paint();
+    }
+
+    function sync() {
+      cancelAnimationFrame(rafId);
+      if (reduceMotion.matches) {
+        pointer.power = pointer.tPower = 0;
+        paint();
+      } else if (inView && !document.hidden) {
+        previous = performance.now();
+        rafId = requestAnimationFrame(tick);
+      }
+    }
+
+    function onPointerMove(event: PointerEvent) {
+      if (!inView || reduceMotion.matches) return;
+      const rect = canvas.getBoundingClientRect();
+      const radius = Math.min(rect.width, rect.height) * FILL;
+      if (!radius) return;
+      const x = (event.clientX - rect.left - rect.width / 2) / radius;
+      const y = (event.clientY - rect.top - rect.height / 2) / radius;
+
+      if (Math.hypot(x, y) > 1 + REACH) {
+        pointer.tPower = 0;
+        return;
+      }
+      pointer.tx = x;
+      pointer.ty = y;
+      if (pointer.power < 0.01) {
+        // First contact: land here rather than sweeping in from the last spot.
+        pointer.x = x;
+        pointer.y = y;
+      }
+      pointer.tPower = 1;
+    }
+
+    const release = () => { pointer.tPower = 0; };
+
+    new ResizeObserver(resize).observe(canvas);
+    new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting;
+      sync();
+    }).observe(canvas);
+
+    window.addEventListener('pointermove', onPointerMove, { passive: true });
+    window.addEventListener('pointerup', (event) => {
+      if (event.pointerType !== 'mouse') release();
+    });
+    window.addEventListener('pointercancel', release);
+    document.documentElement.addEventListener('pointerleave', release);
+    document.addEventListener('visibilitychange', sync);
+    reduceMotion.addEventListener('change', sync);
+  }
+
+  document
+    .querySelectorAll<HTMLCanvasElement>('canvas[data-fiber-body]')
+    .forEach(initFiberBody);
+</script>

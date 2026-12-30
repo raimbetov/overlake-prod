@@ -1,0 +1,218 @@
+---
+import { render, type CollectionEntry } from 'astro:content';
+
+interface Props {
+  project: CollectionEntry<'projects'>;
+  index: number;
+}
+
+const { project, index } = Astro.props;
+const { data } = project;
+const { Content } = await render(project);
+
+const STATUS = {
+  alpha: { label: 'Alpha', color: 'var(--color-alpha)' },
+  beta: { label: 'Beta', color: 'var(--color-beta)' },
+  live: { label: 'Live', color: 'var(--color-live)' },
+  maintenance: { label: 'Maintenance', color: 'var(--color-archived)' },
+} as const;
+
+const status = STATUS[data.status];
+const figure = String(index).padStart(2, '0');
+---
+
+<article class="project reveal" data-reveal-delay={index * 70}>
+  <div class="project-rule"></div>
+
+  <div class="grid gap-x-8 gap-y-6 py-10 md:grid-cols-[6rem_1fr] md:py-14">
+    <div class="project-figure font-display" aria-hidden="true">{figure}</div>
+
+    <div class="min-w-0">
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <h3 class="text-title text-ink">{data.name}</h3>
+        <span class="status" style={`--status: ${status.color}`}>
+          <span class="status-dot"></span>
+          {status.label}
+        </span>
+      </div>
+
+      <p class="text-ink-muted mt-2 text-lg">{data.tagline}</p>
+
+      <div class="text-ink-faint project-body mt-5 max-w-[62ch] leading-relaxed">
+        <Content />
+      </div>
+
+      {
+        data.metrics.length > 0 && (
+          <dl class="mt-7 flex flex-wrap gap-x-10 gap-y-4">
+            {data.metrics.map((metric) => (
+              <div>
+                <dd class="font-display text-ink text-xl font-medium tracking-[-0.02em]">
+                  {metric.value}
+                </dd>
+                <dt class="label text-ink-faint mt-1">{metric.label}</dt>
+              </div>
+            ))}
+          </dl>
+        )
+      }
+
+      <div class="mt-7 flex flex-wrap items-center gap-2">
+        {data.stack.map((tag) => <span class="chip">{tag}</span>)}
+        <span class="label text-ink-faint ml-1">Since {data.since}</span>
+      </div>
+
+      {
+        (data.url || data.repo) && (
+          <div class="mt-7 flex flex-wrap items-center gap-x-7 gap-y-3">
+            {data.url && (
+              <a href={data.url} class="project-link" rel="noopener noreferrer">
+                Visit
+                <svg viewBox="0 0 16 16" aria-hidden="true" class="size-3.5">
+                  <path
+                    d="M4 12L12 4M6 4h6v6"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.6"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+              </a>
+            )}
+            {data.repo && (
+              <a href={data.repo} class="project-link" rel="noopener noreferrer">
+                Source
+                <svg viewBox="0 0 16 16" aria-hidden="true" class="size-3.5">
+                  <path
+                    d="M4 12L12 4M6 4h6v6"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.6"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+              </a>
+            )}
+          </div>
+        )
+      }
+    </div>
+  </div>
+</article>
+
+<style>
+  .project {
+    position: relative;
+  }
+
+  .project-rule {
+    height: 1px;
+    background: linear-gradient(90deg, var(--color-line), transparent 85%);
+    transition: background 0.4s var(--ease-smooth);
+  }
+
+  .project:hover .project-rule {
+    background: linear-gradient(90deg, var(--color-brand), transparent 85%);
+  }
+
+  .project-figure {
+    font-size: clamp(2.5rem, 5vw, 3.75rem);
+    font-weight: 500;
+    line-height: 0.85;
+    letter-spacing: -0.05em;
+    color: var(--color-line-bright);
+    transition: color 0.4s var(--ease-smooth);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .project:hover .project-figure {
+    color: var(--color-brand);
+  }
+
+  .status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    border-radius: 999px;
+    border: 1px solid color-mix(in oklch, var(--status) 32%, transparent);
+    background-color: color-mix(in oklch, var(--status) 12%, transparent);
+    padding: 0.2rem 0.65rem;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--status);
+  }
+
+  .status-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 999px;
+    background-color: var(--status);
+    box-shadow: 0 0 0 0 color-mix(in oklch, var(--status) 70%, transparent);
+    animation: pulse 2.6s var(--ease-smooth) infinite;
+  }
+
+  @keyframes pulse {
+    0% {
+      box-shadow: 0 0 0 0 color-mix(in oklch, var(--status) 60%, transparent);
+    }
+    70% {
+      box-shadow: 0 0 0 6px transparent;
+    }
+    100% {
+      box-shadow: 0 0 0 0 transparent;
+    }
+  }
+
+  .chip {
+    border-radius: 6px;
+    border: 1px solid var(--color-line);
+    background-color: color-mix(in oklch, var(--color-surface) 70%, transparent);
+    padding: 0.25rem 0.6rem;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--color-ink-muted);
+  }
+
+  .project-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-ink);
+    text-decoration: none;
+    border-bottom: 1px solid var(--color-line-bright);
+    padding-bottom: 2px;
+    transition:
+      color 0.25s var(--ease-smooth),
+      border-color 0.25s var(--ease-smooth);
+  }
+
+  .project-link:hover {
+    color: var(--color-brand-bright);
+    border-color: var(--color-brand);
+  }
+
+  .project-link svg {
+    transition: transform 0.25s var(--ease-smooth);
+  }
+
+  .project-link:hover svg {
+    transform: translate(2px, -2px);
+  }
+
+  .project-body :global(p) {
+    margin: 0;
+  }
+
+  .project-body :global(p + p) {
+    margin-top: 0.85rem;
+  }
+</style>

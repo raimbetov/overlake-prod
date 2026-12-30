@@ -1,0 +1,37 @@
+---
+interface Props {
+  /** Renders the `/prod` suffix after the name. */
+  suffix?: boolean;
+  class?: string;
+}
+
+const { suffix = true, class: className = '' } = Astro.props;
+
+/* The suffix is the first thing to go when the header runs out of room, so it
+   is hidden below 26rem. This is a Tailwind variant rather than a scoped rule:
+   Astro prunes scoped selectors it cannot see in the static template, and this
+   element only exists inside a conditional expression. */
+const suffixClass =
+  'label text-ink-faint ml-[0.15em] translate-y-[1px] max-[26rem]:hidden';
+---
+
+<a href="/" class:list={['wordmark', className]} aria-label="Overlake — production, home">
+  <span class="font-display text-[1.05rem] font-semibold tracking-[-0.03em]">
+    <span class="text-ink">over</span><span class="text-brand">lake</span>
+  </span>
+  {suffix && <span class={suffixClass}>/prod</span>}
+</a>
+
+<style>
+  .wordmark {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.1em;
+    text-decoration: none;
+    transition: opacity 0.2s var(--ease-smooth);
+  }
+
+  .wordmark:hover {
+    opacity: 0.75;
+  }
+</style>

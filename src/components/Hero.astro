@@ -1,0 +1,155 @@
+---
+import FiberBody from './FiberBody.astro';
+
+interface Props {
+  /** How many projects are listed — rendered as a zero-padded figure. */
+  projectCount: number;
+  /** Earliest production year across all projects. */
+  since: number;
+}
+
+const { projectCount, since } = Astro.props;
+
+const facts = [
+  { value: String(projectCount).padStart(2, '0'), label: 'In production' },
+  { value: String(since), label: 'Shipping since' },
+  { value: 'Open', label: 'Source' },
+];
+---
+
+<section class="hero grain">
+  <div class="shell relative z-2 flex min-h-[88svh] flex-col justify-center pt-8 pb-20 lg:py-14">
+    <!-- Above the headline when stacked, beside it from lg up. -->
+    <FiberBody class="hero-body" />
+
+    <p class="label text-brand reveal">Overlake &nbsp;/&nbsp; Production</p>
+
+    <h1 class="text-display mt-6 max-w-[16ch] lg:max-w-[11ch] reveal" data-reveal-delay="80">
+      Research that <span class="headline-accent">reached</span> production.
+    </h1>
+
+    <p
+      class="text-lede text-ink-muted mt-8 max-w-[52ch] lg:max-w-[38ch] reveal"
+      data-reveal-delay="160"
+    >
+      Overlake builds computational biology systems and runs them in the open.
+      This is the register of what is live &mdash; what each one does, what it
+      runs on, and where to use it.
+    </p>
+
+    <div class="mt-10 flex flex-wrap items-center gap-3 reveal" data-reveal-delay="240">
+      <a href="#work" class="btn btn-primary">
+        See the work
+        <svg viewBox="0 0 16 16" aria-hidden="true" class="size-3.5">
+          <path
+            d="M8 2v12M3 9l5 5 5-5"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+            stroke-linecap="round"
+            stroke-linejoin="round"></path>
+        </svg>
+      </a>
+      <a href="#contact" class="btn btn-ghost">Work with us</a>
+    </div>
+
+    <dl class="mt-16 lg:mt-10 flex flex-wrap gap-x-12 gap-y-6 reveal" data-reveal-delay="320">
+      {
+        facts.map((fact) => (
+          <div class="flex flex-col gap-1">
+            <dt class="label text-ink-faint order-2">{fact.label}</dt>
+            <dd class="font-display text-ink order-1 text-2xl font-medium tracking-[-0.03em]">
+              {fact.value}
+            </dd>
+          </div>
+        ))
+      }
+    </dl>
+  </div>
+</section>
+
+<style>
+  .hero {
+    position: relative;
+    isolation: isolate;
+  }
+
+  /* :global because the class lands on FiberBody's root, outside this scope. */
+  .hero :global(.hero-body) {
+    width: min(82vw, 24rem);
+    aspect-ratio: 1;
+    margin: 0 auto 1.5rem;
+  }
+
+  @media (min-width: 64rem) {
+    .hero :global(.hero-body) {
+      position: absolute;
+      z-index: -1;
+      top: 50%;
+      right: calc(var(--spacing-gutter) * -0.4);
+      width: min(52%, 84svh);
+      margin: 0;
+      transform: translateY(-50%);
+    }
+  }
+
+  .headline-accent {
+    background: linear-gradient(
+      100deg,
+      var(--color-brand-bright) 0%,
+      var(--color-brand) 55%,
+      color-mix(in oklch, var(--color-brand) 70%, var(--color-ink)) 100%
+    );
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    border-radius: 999px;
+    padding: 0.7rem 1.35rem;
+    font-size: 0.925rem;
+    font-weight: 500;
+    text-decoration: none;
+    transition:
+      background-color 0.25s var(--ease-smooth),
+      border-color 0.25s var(--ease-smooth),
+      color 0.25s var(--ease-smooth),
+      transform 0.25s var(--ease-smooth);
+  }
+
+  .btn:hover {
+    transform: translateY(-1px);
+  }
+
+  .btn-primary {
+    background-color: var(--color-ink);
+    color: var(--color-void);
+  }
+
+  .btn-primary:hover {
+    background-color: var(--color-brand-bright);
+  }
+
+  .btn-primary svg {
+    transition: transform 0.25s var(--ease-smooth);
+  }
+
+  .btn-primary:hover svg {
+    transform: translateY(2px);
+  }
+
+  .btn-ghost {
+    border: 1px solid var(--color-line-bright);
+    color: var(--color-ink-muted);
+  }
+
+  .btn-ghost:hover {
+    border-color: var(--color-brand);
+    color: var(--color-ink);
+    background-color: color-mix(in oklch, var(--color-brand) 10%, transparent);
+  }
+</style>

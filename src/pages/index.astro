@@ -1,0 +1,165 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import Hero from '../components/Hero.astro';
+import ProjectRow from '../components/ProjectRow.astro';
+import SectionHeading from '../components/SectionHeading.astro';
+
+const projects = (await getCollection('projects')).sort(
+  (a, b) => a.data.order - b.data.order,
+);
+
+/* Everything listed here is deployed and running; `status` describes how
+   mature it is, not whether it is up. So this counts entries, not `live`. */
+const projectCount = projects.length;
+const since = projects.length
+  ? Math.min(...projects.map((p) => p.data.since))
+  : new Date().getFullYear();
+
+/* TODO(copy): placeholder positioning written by Claude. Replace with how
+   Overlake actually describes itself before this goes live. */
+const principles = [
+  {
+    title: 'Built to be run',
+    body: 'A result that only works on the machine it was written on is not finished. Everything here is deployed, versioned and maintained, with the operational cost of keeping it up treated as part of the work.',
+  },
+  {
+    title: 'Open by default',
+    body: 'Methods, code and — where consent and licence allow — the data. Reproducibility is not a paper section, it is whether someone else can run the thing and get the same answer.',
+  },
+  {
+    title: 'Built with the field',
+    body: 'Tools are shaped by the researchers who use them. Each project starts from a question someone actually has, and ships when it answers that question faster than the alternative.',
+  },
+];
+
+/* TODO(contact): confirm this address exists before deploying. */
+const contactEmail = 'hello@overlake.bio';
+
+const title = 'Overlake — Research software, in production';
+const description =
+  'Overlake builds computational biology systems and runs them in the open. The live register of what we have shipped: what each project does, what it runs on, and where to use it.';
+---
+
+<Base title={title} description={description}>
+  <Hero projectCount={projectCount} since={since} />
+
+  <!-- ===================================================================
+       WORK
+       =================================================================== -->
+  <section id="work" class="shell scroll-mt-20 py-24 md:py-32">
+    <SectionHeading
+      eyebrow="01 / Work"
+      title="What is running right now."
+      lede="Each entry is deployed and in use. Status, stack and first
+            production year are stated so you can judge maturity rather than
+            guess at it."
+    />
+
+    <div class="mt-16">
+      {
+        projects.length > 0 ? (
+          projects.map((project, i) => (
+            <ProjectRow project={project} index={i + 1} />
+          ))
+        ) : (
+          <p class="text-ink-faint">No projects published yet.</p>
+        )
+      }
+      <div class="project-rule-end"></div>
+    </div>
+  </section>
+
+  <!-- ===================================================================
+       APPROACH
+       =================================================================== -->
+  <section id="approach" class="scroll-mt-20 border-line/60 border-y bg-surface/40">
+    <div class="shell py-24 md:py-32">
+      <SectionHeading
+        eyebrow="02 / Approach"
+        title="How these get built."
+      />
+
+      <div class="mt-16 grid gap-x-10 gap-y-12 md:grid-cols-3">
+        {
+          principles.map((principle, i) => (
+            <div class="reveal" data-reveal-delay={i * 90}>
+              <div class="rule-fade mb-6" />
+              <p class="label text-ink-faint">{String(i + 1).padStart(2, '0')}</p>
+              <h3 class="text-ink mt-4 font-display text-xl font-medium tracking-[-0.025em]">
+                {principle.title}
+              </h3>
+              <p class="text-ink-muted mt-3 leading-relaxed">{principle.body}</p>
+            </div>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================
+       CONTACT
+       =================================================================== -->
+  <section id="contact" class="shell scroll-mt-20 py-24 md:py-32">
+    <div class="reveal">
+      <p class="label text-brand">03 / Contact</p>
+      <h2 class="text-headline text-ink mt-5 max-w-[18ch]">
+        Working on something adjacent?
+      </h2>
+      <p class="text-lede text-ink-muted mt-5 max-w-[50ch]">
+        We collaborate with groups who have the biology and need the systems to
+        go with it. Tell us what you are trying to answer.
+      </p>
+
+      <a href={`mailto:${contactEmail}`} class="contact-link mt-10">
+        {contactEmail}
+        <svg viewBox="0 0 16 16" aria-hidden="true" class="size-4">
+          <path
+            d="M3 8h10M9 4l4 4-4 4"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+            stroke-linecap="round"
+            stroke-linejoin="round"></path>
+        </svg>
+      </a>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .project-rule-end {
+    height: 1px;
+    background: linear-gradient(90deg, var(--color-line), transparent 85%);
+  }
+
+  .contact-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.7rem;
+    font-family: var(--font-display);
+    font-size: clamp(1.3rem, 1rem + 1.4vw, 2.1rem);
+    font-weight: 500;
+    letter-spacing: -0.03em;
+    color: var(--color-ink);
+    text-decoration: none;
+    border-bottom: 1px solid var(--color-line-bright);
+    padding-bottom: 0.3rem;
+    transition:
+      color 0.3s var(--ease-smooth),
+      border-color 0.3s var(--ease-smooth);
+  }
+
+  .contact-link:hover {
+    color: var(--color-brand-bright);
+    border-color: var(--color-brand);
+  }
+
+  .contact-link svg {
+    transition: transform 0.3s var(--ease-smooth);
+  }
+
+  .contact-link:hover svg {
+    transform: translateX(4px);
+  }
+</style>

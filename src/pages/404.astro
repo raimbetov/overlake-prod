@@ -1,0 +1,66 @@
+---
+import Base from '../layouts/Base.astro';
+---
+
+<Base
+  title="Page not found — Overlake"
+  description="The page you were looking for is not here."
+  noindex
+>
+  <section class="shell flex min-h-[70svh] flex-col justify-center py-24">
+    <p class="label text-brand reveal">Error 404</p>
+    <h1 class="text-headline mt-5 max-w-[14ch] reveal" data-reveal-delay="80">
+      This page is not here.
+    </h1>
+    <p class="text-lede text-ink-muted mt-6 max-w-[46ch] reveal" data-reveal-delay="160">
+      The address you followed does not match anything on this site. It may have
+      moved, been renamed, or never existed.
+    </p>
+    <div class="mt-10 reveal" data-reveal-delay="240">
+      <a href="/" class="back-link">
+        <svg viewBox="0 0 16 16" aria-hidden="true" class="size-3.5">
+          <path
+            d="M13 8H3M7 4L3 8l4 4"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+            stroke-linecap="round"
+            stroke-linejoin="round"></path>
+        </svg>
+        Back to the production index
+      </a>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-ink);
+    text-decoration: none;
+    border-bottom: 1px solid var(--color-line-bright);
+    padding-bottom: 3px;
+    transition:
+      color 0.25s var(--ease-smooth),
+      border-color 0.25s var(--ease-smooth);
+  }
+
+  .back-link:hover {
+    color: var(--color-brand-bright);
+    border-color: var(--color-brand);
+  }
+
+  .back-link svg {
+    transition: transform 0.25s var(--ease-smooth);
+  }
+
+  .back-link:hover svg {
+    transform: translateX(-3px);
+  }
+</style>
