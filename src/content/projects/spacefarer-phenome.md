@@ -1,18 +1,23 @@
 ---
-# PLACEHOLDER — Claude drafted this.
-# Every field below needs your confirmation before this goes live.
+# Numbers describe the pipeline's design, never a particular run. Stages: the
+# nine in pipeline.yaml. Agents: nine specialists plus the orchestrator. Gates: A
+# to E in the master plan; only gate C is about safety, so don't call all five that.
 name: Spacefarer Phenome
-tagline: Human physiology under sustained spaceflight stress
-status: alpha
+tagline: Drug discovery for astronaut resilience
+status: pilot
 order: 2
 since: 2026
-stack: ['Genomics', 'Python', 'Polars', 'WebGL']
-url: '#' # TODO(link)
-repo: '#' # TODO(link)
-metrics: []
+stack: ['Genomics', 'Drug discovery']
+links:
+  - { label: Pilot deck, href: 'https://doi.org/10.6084/m9.figshare.33072398' }
+metrics:
+  - { value: '9', label: Stages }
+  - { value: '10', label: Agents }
+  - { value: '5', label: Go/no-go gates }
+diagram: pipeline
 ---
 
-A phenotype map of what long-duration spaceflight does to the body. Public
-astronaut cohort data — genomic, transcriptomic and clinical — aligned onto
-shared ontologies so that effects can be compared across missions, durations
-and individuals rather than read one study at a time.
+Some people are naturally more resistant to the bodily decline astronauts face
+in space, and part of that is written in their genes. This pipeline reads the
+genetic data of hundreds of thousands of people to find the genes and proteins
+behind it, as starting points for drugs that mimic the protection.

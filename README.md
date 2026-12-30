@@ -29,13 +29,16 @@ Create a Markdown file in `src/content/projects/`:
 ---
 name: ECM Aging Atlas
 tagline: Extracellular matrix remodelling across the human lifespan
-status: live # live | beta | maintenance
+status: live # pilot | alpha | beta | live | maintenance
 order: 1 # sequence, and the index number shown
-since: 2025
+since: 2025 # year work started
 stack: ['Proteomics', 'Python', 'DuckDB']
-url: https://example.com
-repo: https://github.com/...
+links: # up to 3, most useful first
+  - { label: Explore the atlas, href: 'https://example.com' }
 metrics: [] # only when the number is real and publishable
+image: # beside the description; leave out for a placeholder frame
+  src: ../../assets/projects/my-project.png
+  alt: What the screenshot shows
 ---
 
 The description goes here, as the Markdown body.
@@ -75,6 +78,6 @@ The custom domain is configured in the Vercel dashboard; DNS wants
 
 ## Status
 
-Design is in place. The project entries and positioning copy are drafted
-placeholders marked `TODO` — they need replacing with the real thing before
-this is shown to anyone.
+Project copy is drawn from matrix-bio.tech, atlas.matrix-bio.tech and the
+published Spacefarer pilot deck; each entry names its source at the top. Update
+the figures here when the atlas gains a study.

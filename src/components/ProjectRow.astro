@@ -1,4 +1,6 @@
 ---
+import { Image } from 'astro:assets';
+import PipelineDiagram from './PipelineDiagram.astro';
 import { render, type CollectionEntry } from 'astro:content';
 
 interface Props {
@@ -11,6 +13,7 @@ const { data } = project;
 const { Content } = await render(project);
 
 const STATUS = {
+  pilot: { label: 'Pilot', color: 'var(--color-alpha)' },
   alpha: { label: 'Alpha', color: 'var(--color-alpha)' },
   beta: { label: 'Beta', color: 'var(--color-beta)' },
   live: { label: 'Live', color: 'var(--color-live)' },
@@ -27,77 +30,89 @@ const figure = String(index).padStart(2, '0');
   <div class="grid gap-x-8 gap-y-6 py-10 md:grid-cols-[6rem_1fr] md:py-14">
     <div class="project-figure font-display" aria-hidden="true">{figure}</div>
 
-    <div class="min-w-0">
-      <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <h3 class="text-title text-ink">{data.name}</h3>
-        <span class="status" style={`--status: ${status.color}`}>
-          <span class="status-dot"></span>
-          {status.label}
-        </span>
+    <div class="min-w-0 lg:grid lg:grid-cols-2 lg:grid-rows-[auto_1fr] lg:gap-x-10">
+      <div class="min-w-0">
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <h3 class="text-title text-ink">{data.name}</h3>
+          <span class="status" style={`--status: ${status.color}`}>
+            <span class="status-dot"></span>
+            {status.label}
+          </span>
+        </div>
+
+        <p class="text-ink-muted mt-2 text-lg">{data.tagline}</p>
+
+        <div class="text-ink-faint project-body mt-5 max-w-[62ch] leading-relaxed">
+          <Content />
+        </div>
       </div>
 
-      <p class="text-ink-muted mt-2 text-lg">{data.tagline}</p>
-
-      <div class="text-ink-faint project-body mt-5 max-w-[62ch] leading-relaxed">
-        <Content />
-      </div>
-
+      {/* Under the description on small screens, to its right on large ones. */}
       {
-        data.metrics.length > 0 && (
-          <dl class="mt-7 flex flex-wrap gap-x-10 gap-y-4">
-            {data.metrics.map((metric) => (
-              <div>
-                <dd class="font-display text-ink text-xl font-medium tracking-[-0.02em]">
-                  {metric.value}
-                </dd>
-                <dt class="label text-ink-faint mt-1">{metric.label}</dt>
-              </div>
-            ))}
-          </dl>
-        )
-      }
-
-      <div class="mt-7 flex flex-wrap items-center gap-2">
-        {data.stack.map((tag) => <span class="chip">{tag}</span>)}
-        <span class="label text-ink-faint ml-1">Since {data.since}</span>
-      </div>
-
-      {
-        (data.url || data.repo) && (
-          <div class="mt-7 flex flex-wrap items-center gap-x-7 gap-y-3">
-            {data.url && (
-              <a href={data.url} class="project-link" rel="noopener noreferrer">
-                Visit
-                <svg viewBox="0 0 16 16" aria-hidden="true" class="size-3.5">
-                  <path
-                    d="M4 12L12 4M6 4h6v6"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.6"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  />
-                </svg>
-              </a>
-            )}
-            {data.repo && (
-              <a href={data.repo} class="project-link" rel="noopener noreferrer">
-                Source
-                <svg viewBox="0 0 16 16" aria-hidden="true" class="size-3.5">
-                  <path
-                    d="M4 12L12 4M6 4h6v6"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.6"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  />
-                </svg>
-              </a>
-            )}
+        data.image ? (
+          <Image
+            src={data.image.src}
+            alt={data.image.alt}
+            widths={[480, 720, 960, 1440]}
+            sizes="(min-width: 64rem) 30rem, 92vw"
+            class="border-line mt-8 h-auto w-full rounded-lg border lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0"
+          />
+        ) : data.diagram === 'pipeline' ? (
+          <PipelineDiagram class="border-line bg-surface mt-8 h-auto w-full self-start rounded-lg border lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0" />
+        ) : (
+          // Same frame and proportions as the atlas screenshot, so rows match.
+          <div
+            aria-hidden="true"
+            class="border-line bg-surface mt-8 grid aspect-[1920/2154] w-full place-items-center self-start rounded-lg border lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0"
+          >
+            <span class="label text-ink-faint">Image to come</span>
           </div>
         )
       }
+
+      <div class="min-w-0">
+        {
+          data.metrics.length > 0 && (
+            <dl class="mt-7 flex flex-wrap gap-x-10 gap-y-4">
+              {data.metrics.map((metric) => (
+                <div>
+                  <dd class="font-display text-ink text-xl font-medium tracking-[-0.02em]">
+                    {metric.value}
+                  </dd>
+                  <dt class="label text-ink-faint mt-1">{metric.label}</dt>
+                </div>
+              ))}
+            </dl>
+          )
+        }
+
+        <div class="mt-7 flex flex-wrap items-center gap-2">
+          {data.stack.map((tag) => <span class="chip">{tag}</span>)}
+          <span class="label text-ink-faint ml-1">Since {data.since}</span>
+        </div>
+
+        {
+          data.links.length > 0 && (
+            <div class="mt-7 flex flex-wrap items-center gap-x-7 gap-y-3">
+              {data.links.map((link) => (
+                <a href={link.href} class="project-link" rel="noopener noreferrer">
+                  {link.label}
+                  <svg viewBox="0 0 16 16" aria-hidden="true" class="size-3.5">
+                    <path
+                      d="M4 12L12 4M6 4h6v6"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.6"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                  </svg>
+                </a>
+              ))}
+            </div>
+          )
+        }
+      </div>
     </div>
   </div>
 </article>

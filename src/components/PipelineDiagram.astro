@@ -1,0 +1,127 @@
+---
+/**
+ * PipelineDiagram — Spacefarer's nine stages and five gates.
+ *
+ * Fibres enter at the top and end at the gate that stops them. The strand
+ * counts are schematic: they show how the funnel works, not what a run found.
+ * Stages follow pipeline.yaml; gates are A to E in the master plan, drawn where
+ * each one completes (C, safety, runs before B). Same proportions as the atlas
+ * screenshot, so the two project rows match.
+ */
+interface Props {
+  class?: string;
+}
+
+const { class: className = '' } = Astro.props;
+
+const stages = [
+  { name: 'Phenotype', gate: 'Enough data' },
+  { name: 'Genome-wide association' },
+  { name: 'Druggable genome' },
+  { name: 'Causal testing' },
+  { name: 'Side-effect screen', gate: 'Safe' },
+  { name: 'Druggability', gate: 'Causal and druggable' },
+  { name: 'Structure modeling' },
+  { name: 'Docking', gate: 'Binds' },
+  { name: 'Molecular dynamics', gate: 'Cleared for release' },
+];
+
+const TOP = 40;
+const STEP = 54;
+const AXIS = 96;
+const rows = stages.map((stage, i) => ({ ...stage, y: TOP + i * STEP }));
+const gates = rows.filter((row) => row.gate).map((row) => row.y + STEP / 2);
+
+/* Strands still running below the start and below each gate, and their pitch. */
+const running = [17, 14, 8, 4, 2, 2];
+const pitch = [8.5, 8.5, 8, 8, 8, 8];
+const levels = [14, ...gates];
+
+/* Drop strands in a scattered but fixed order, so ends do not line up. */
+const order = Array.from({ length: running[0] }, (_, i) => (i * 7 + 3) % running[0]);
+const strands = order.map((slot, rank) => {
+  const points: [number, number][] = [];
+  for (let level = 0; level < levels.length; level++) {
+    const count = running[Math.max(0, level - 1)];
+    const alive = order.slice(0, count).sort((a, b) => a - b);
+    const place = alive.indexOf(slot) - (count - 1) / 2;
+    points.push([AXIS + place * pitch[level], levels[level]]);
+    if (level > 0 && rank >= running[level]) break;
+  }
+  const d = points
+    .map(([x, y], i) => {
+      if (i === 0) return `M${x} ${y}`;
+      const [px, py] = points[i - 1];
+      const mid = (py + y) / 2;
+      return `C${px} ${mid} ${x} ${mid} ${x} ${y}`;
+    })
+    .join('');
+  return { d, end: points[points.length - 1], through: rank < running[running.length - 1] };
+});
+---
+
+<svg
+  viewBox="0 0 480 538.5"
+  role="img"
+  aria-label="Diagram of the pipeline: nine stages, from phenotype to molecular dynamics, with five go/no-go gates that narrow the candidates along the way."
+  class:list={['block', className]}
+>
+  {
+    strands.map(({ d, end, through }) => (
+      <g>
+        <path
+          d={d}
+          fill="none"
+          stroke={through ? 'var(--color-brand-bright)' : 'var(--color-brand)'}
+          stroke-opacity={through ? 1 : 0.55}
+          stroke-width={through ? 1.8 : 1.1}
+        />
+        {!through && <circle cx={end[0]} cy={end[1]} r="2" fill="var(--color-brand)" />}
+      </g>
+    ))
+  }
+  {
+    rows.map((row, i) => (
+      <g>
+        <text
+          x="192"
+          y={row.y + 5}
+          fill="var(--color-ink-faint)"
+          font-family="var(--font-mono)"
+          font-size="11"
+        >
+          {i + 1}
+        </text>
+        <text
+          x="214"
+          y={row.y + 6}
+          fill="var(--color-ink)"
+          font-family="var(--font-display)"
+          font-size="17"
+          letter-spacing="-0.2"
+        >
+          {row.name}
+        </text>
+        {row.gate && (
+          <>
+            <path
+              d={`M20 ${row.y + STEP / 2}H204`}
+              stroke="var(--color-ink-faint)"
+              stroke-dasharray="2 4"
+            />
+            <text
+              x="214"
+              y={row.y + STEP / 2 + 4}
+              fill="var(--color-brand)"
+              font-family="var(--font-mono)"
+              font-size="11.5"
+              letter-spacing="0.6"
+            >
+              {`Gate: ${row.gate.toLowerCase()}`}
+            </text>
+          </>
+        )}
+      </g>
+    ))
+  }
+</svg>

@@ -3,42 +3,23 @@ import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import Hero from '../components/Hero.astro';
 import ProjectRow from '../components/ProjectRow.astro';
+import Principles from '../components/Principles.astro';
 import SectionHeading from '../components/SectionHeading.astro';
 
 const projects = (await getCollection('projects')).sort(
   (a, b) => a.data.order - b.data.order,
 );
 
-/* Everything listed here is deployed and running; `status` describes how
-   mature it is, not whether it is up. So this counts entries, not `live`. */
 const projectCount = projects.length;
 const since = projects.length
   ? Math.min(...projects.map((p) => p.data.since))
   : new Date().getFullYear();
 
-/* TODO(copy): placeholder positioning written by Claude. Replace with how
-   Overlake actually describes itself before this goes live. */
-const principles = [
-  {
-    title: 'Built to be run',
-    body: 'A result that only works on the machine it was written on is not finished. Everything here is deployed, versioned and maintained, with the operational cost of keeping it up treated as part of the work.',
-  },
-  {
-    title: 'Open by default',
-    body: 'Methods, code and — where consent and licence allow — the data. Reproducibility is not a paper section, it is whether someone else can run the thing and get the same answer.',
-  },
-  {
-    title: 'Built with the field',
-    body: 'Tools are shaped by the researchers who use them. Each project starts from a question someone actually has, and ships when it answers that question faster than the alternative.',
-  },
-];
+const contactEmail = 'info@overlake.bio';
 
-/* TODO(contact): confirm this address exists before deploying. */
-const contactEmail = 'hello@overlake.bio';
-
-const title = 'Overlake — Research software, in production';
+const title = 'Overlake Biotechnologies — Agentic AI for drug discovery';
 const description =
-  'Overlake builds computational biology systems and runs them in the open. The live register of what we have shipped: what each project does, what it runs on, and where to use it.';
+  'What Overlake Biotechnologies has built so far: an atlas of how the extracellular matrix changes with age, and a drug-discovery pipeline for astronaut resilience.';
 ---
 
 <Base title={title} description={description}>
@@ -50,10 +31,9 @@ const description =
   <section id="work" class="shell scroll-mt-20 py-24 md:py-32">
     <SectionHeading
       eyebrow="01 / Work"
-      title="What is running right now."
-      lede="Each entry is deployed and in use. Status, stack and first
-            production year are stated so you can judge maturity rather than
-            guess at it."
+      title="What we have built so far."
+      lede="An atlas of ECM aging proteomics, and a drug discovery pipeline built to
+            translate human genetics to therapeutic candidates."
     />
 
     <div class="mt-16">
@@ -74,27 +54,7 @@ const description =
        APPROACH
        =================================================================== -->
   <section id="approach" class="scroll-mt-20 border-line/60 border-y bg-surface/40">
-    <div class="shell py-24 md:py-32">
-      <SectionHeading
-        eyebrow="02 / Approach"
-        title="How these get built."
-      />
-
-      <div class="mt-16 grid gap-x-10 gap-y-12 md:grid-cols-3">
-        {
-          principles.map((principle, i) => (
-            <div class="reveal" data-reveal-delay={i * 90}>
-              <div class="rule-fade mb-6" />
-              <p class="label text-ink-faint">{String(i + 1).padStart(2, '0')}</p>
-              <h3 class="text-ink mt-4 font-display text-xl font-medium tracking-[-0.025em]">
-                {principle.title}
-              </h3>
-              <p class="text-ink-muted mt-3 leading-relaxed">{principle.body}</p>
-            </div>
-          ))
-        }
-      </div>
-    </div>
+    <Principles />
   </section>
 
   <!-- ===================================================================

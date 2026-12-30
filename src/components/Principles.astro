@@ -1,0 +1,107 @@
+---
+import SectionHeading from './SectionHeading.astro';
+
+/* The practices both projects share, in the order a result meets them. Each
+   claim describes something the project really does; the sources are the
+   atlas's Methods page (atlas.matrix-bio.tech/#/methods) and pipeline docs, and
+   Spacefarer's pilot deck (10.6084/m9.figshare.33072398) and README. Keep them
+   about how the work is done, never about the outcome of a particular run. */
+const principles = [
+  {
+    title: 'Rules come first',
+    atlas:
+      'One set of rules for every study. None gets its own cut-offs, and missing values are never filled in.',
+    spacefarer:
+      'Thresholds are pre-registered: frozen in version control before any result exists.',
+  },
+  {
+    title: 'Evidence has to agree',
+    atlas:
+      'One vote per study, so no single dataset can carry a finding. Rankings are corrected for multiple testing.',
+    spacefarer:
+      'Several causal methods must point the same way, with the multiple-testing correction fixed in advance.',
+  },
+  {
+    title: 'Every step is checked',
+    atlas:
+      'Each build stage is validated against a declared schema. If the data does not fit, the build stops.',
+    spacefarer:
+      'Agents hand each other validated data, never free text. Go/no-go gates decide what moves on.',
+  },
+  {
+    title: 'Nothing without a manifest',
+    atlas:
+      'Every stage records its inputs, parameters and software versions. Downloads carry their own provenance.',
+    spacefarer:
+      'Every run records its data versions, random seeds and file hashes.',
+  },
+  {
+    title: 'Claim only what holds',
+    atlas: 'Caveats travel with the numbers, on screen and in every download.',
+    spacefarer:
+      'A near miss is logged as a near miss. The thresholds do not move to rescue it.',
+  },
+];
+
+/* Two strands, one per project, crossing at the top of every row. Alternate
+   rows mirror the pair, so each strand passes through the crossing. */
+const LEFT = 'M20 0 C20 18 4 28 4 50 S20 82 20 100';
+const RIGHT = 'M20 0 C20 18 36 28 36 50 S20 82 20 100';
+---
+
+<div class="shell grid gap-x-16 gap-y-14 py-24 md:py-32 lg:grid-cols-[minmax(0,19rem)_minmax(0,1fr)]">
+  <div class="lg:sticky lg:top-28 lg:self-start">
+    <SectionHeading
+      eyebrow="02 / Approach"
+      title="Our principles."
+      lede="Two products, one standard. This is what a result goes through before we show it to you."
+    />
+  </div>
+
+  <ol class="m-0 list-none p-0">
+    {
+      principles.map((principle, i) => (
+        <li class="relative pb-14 pl-14 last:pb-0 sm:pl-20">
+          <svg
+            class="absolute top-3 left-0 h-full w-10 overflow-visible"
+            viewBox="0 0 40 100"
+            preserveAspectRatio="none"
+            fill="none"
+            aria-hidden="true"
+          >
+            <path
+              d={i % 2 ? LEFT : RIGHT}
+              stroke="var(--color-ink-faint)"
+              stroke-width="1.5"
+              vector-effect="non-scaling-stroke"
+            />
+            <path
+              d={i % 2 ? RIGHT : LEFT}
+              stroke="var(--color-brand)"
+              stroke-width="1.5"
+              vector-effect="non-scaling-stroke"
+            />
+          </svg>
+          <span
+            class="border-brand bg-void absolute top-3 left-5 size-2.5 -translate-1/2 rounded-full border-2"
+            aria-hidden="true"
+          />
+
+          <div class="reveal">
+            <h3 class="text-title text-ink">{principle.title}</h3>
+            <dl class="mt-5 grid gap-x-10 gap-y-5 sm:grid-cols-2">
+              <div>
+                <dt class="label text-brand">Atlas</dt>
+                <dd class="text-ink-muted mt-2 ml-0 leading-relaxed">{principle.atlas}</dd>
+              </div>
+              <div>
+                <dt class="label text-ink-faint">Spacefarer</dt>
+                <dd class="text-ink-muted mt-2 ml-0 leading-relaxed">{principle.spacefarer}</dd>
+              </div>
+            </dl>
+          </div>
+        </li>
+      ))
+    }
+  </ol>
+</div>
