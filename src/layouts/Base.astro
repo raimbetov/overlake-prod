@@ -100,20 +100,25 @@ const shareImageAlt =
         if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
           targets.forEach((el) => el.setAttribute('data-revealed', ''));
         } else {
+          const reveal = (el: HTMLElement) => {
+            const delay = Number(el.dataset.revealDelay ?? 0);
+            window.setTimeout(() => el.setAttribute('data-revealed', ''), delay);
+          };
+
           const observer = new IntersectionObserver(
             (entries) => {
               for (const entry of entries) {
                 if (!entry.isIntersecting) continue;
-                const el = entry.target as HTMLElement;
-                const delay = Number(el.dataset.revealDelay ?? 0);
-                window.setTimeout(() => el.setAttribute('data-revealed', ''), delay);
-                observer.unobserve(el);
+                reveal(entry.target as HTMLElement);
+                observer.unobserve(entry.target);
               }
             },
             { rootMargin: '0px 0px -12% 0px', threshold: 0.05 },
           );
 
-          targets.forEach((el) => observer.observe(el));
+          /* The hero opens as one piece. Waiting for scroll would leave a gap
+             where its last row sits near the bottom of a short window. */
+          targets.forEach((el) => (el.closest('.hero') ? reveal(el) : observer.observe(el)));
         }
       }
     </script>
