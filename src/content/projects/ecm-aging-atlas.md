@@ -1,5 +1,5 @@
 ---
-# PLACEHOLDER — Claude drafted this from the old ai.overlake.bio site.
+# PLACEHOLDER — Claude drafted this.
 # Every field below needs your confirmation before this goes live.
 name: ECM Aging Atlas
 tagline: Extracellular matrix remodelling across the human lifespan
@@ -7,8 +7,8 @@ status: beta
 order: 1
 since: 2025
 stack: ['Proteomics', 'Python', 'DuckDB', 'Astro']
-url: https://ai.overlake.bio/ecm
-repo: https://github.com/raimbetov/overlake-ai
+url: '#' # TODO(link)
+repo: '#' # TODO(link)
 metrics: []
 ---
 

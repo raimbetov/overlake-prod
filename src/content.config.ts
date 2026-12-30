@@ -1,6 +1,9 @@
 import { defineCollection, z } from 'astro:content';
 import { glob } from 'astro/loaders';
 
+/** A full URL, or '#' while the real one is still to come. */
+const link = z.union([z.string().url(), z.literal('#')]);
+
 /**
  * Production projects.
  *
@@ -25,9 +28,9 @@ const projects = defineCollection({
     /** Short technology tags, 2–5 of them. */
     stack: z.array(z.string()).min(1).max(5),
     /** Public URL of the running thing. Omit if there is nothing to visit yet. */
-    url: z.string().url().optional(),
+    url: link.optional(),
     /** Public source repository, if there is one. */
-    repo: z.string().url().optional(),
+    repo: link.optional(),
     /**
      * Optional headline figures. Only add these when the number is real and
      * you are happy to publish it — an empty list renders nothing.

@@ -1,5 +1,5 @@
 ---
-# PLACEHOLDER — Claude drafted this from the old ai.overlake.bio site.
+# PLACEHOLDER — Claude drafted this.
 # Every field below needs your confirmation before this goes live.
 name: Spacefarer Phenome
 tagline: Human physiology under sustained spaceflight stress
@@ -7,8 +7,8 @@ status: alpha
 order: 2
 since: 2026
 stack: ['Genomics', 'Python', 'Polars', 'WebGL']
-url: https://ai.overlake.bio/phenome
-repo: https://github.com/raimbetov/overlake-ai
+url: '#' # TODO(link)
+repo: '#' # TODO(link)
 metrics: []
 ---
 
