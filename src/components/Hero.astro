@@ -4,37 +4,41 @@ import FiberBody from './FiberBody.astro';
 interface Props {
   /** How many projects are listed — rendered as a zero-padded figure. */
   projectCount: number;
-  /** Earliest production year across all projects. */
+  /** Year the earliest project started. */
   since: number;
 }
 
 const { projectCount, since } = Astro.props;
 
 const facts = [
-  { value: String(projectCount).padStart(2, '0'), label: 'In production' },
-  { value: String(since), label: 'Shipping since' },
-  { value: 'Open', label: 'Source' },
+  { value: String(projectCount).padStart(2, '0'), label: 'Projects' },
+  { value: String(since), label: 'Building since' },
 ];
 ---
 
-<section class="hero grain">
+<section class="overflow-x-clip hero grain">
   <div class="shell relative z-2 flex min-h-[88svh] flex-col justify-center pt-8 pb-20 lg:py-14">
     <!-- Above the headline when stacked, beside it from lg up. -->
     <FiberBody class="hero-body" />
 
-    <p class="label text-brand reveal">Overlake &nbsp;/&nbsp; Production</p>
+    <p class="label text-brand reveal whitespace-nowrap max-sm:tracking-[0.06em]!">
+      Overlake Biotechnologies <span class="sm:mx-2">/</span> Production
+    </p>
 
-    <h1 class="text-display mt-6 max-w-[16ch] lg:max-w-[11ch] reveal" data-reveal-delay="80">
-      Research that <span class="headline-accent">reached</span> production.
+    <h1 class="text-display mt-6 max-w-[16ch] lg:max-w-[9ch] reveal" data-reveal-delay="80">
+      Research, built to be <span class="headline-accent">used</span>.
     </h1>
 
+    <!-- Key phrases in full ink, the rest muted: the line reads at a glance.
+         The {' '} keep spaces the compiler would drop before a <span>. -->
     <p
-      class="text-lede text-ink-muted mt-8 max-w-[52ch] lg:max-w-[38ch] reveal"
+      class="font-display text-ink-muted mt-8 max-w-[34ch] text-[clamp(1.3rem,1.05rem+0.9vw,1.7rem)] leading-[1.4] tracking-[-0.015em] text-pretty lg:max-w-[25ch] xl:max-w-[30ch] reveal"
       data-reveal-delay="160"
     >
-      Overlake builds computational biology systems and runs them in the open.
-      This is the register of what is live &mdash; what each one does, what it
-      runs on, and where to use it.
+      We pair <span class="text-ink">agentic AI</span> with{' '}
+      <span class="text-ink">biomolecular modeling</span> to find{' '}
+      <span class="text-ink">drug targets</span> worth pursuing, and the{' '}
+      <span class="text-ink">molecules</span> to hit them.
     </p>
 
     <div class="mt-10 flex flex-wrap items-center gap-3 reveal" data-reveal-delay="240">
@@ -86,8 +90,11 @@ const facts = [
       position: absolute;
       z-index: -1;
       top: 50%;
-      right: calc(var(--spacing-gutter) * -0.4);
-      width: min(52%, 84svh);
+      /* The ball fills 86% of its canvas (FILL in FiberBody), so pull out the
+         7% margin: its edge then lines up with the nav and the text column. */
+      --body: min(52%, 84svh);
+      right: calc(var(--spacing-gutter) - var(--body) * 0.07);
+      width: var(--body);
       margin: 0;
       transform: translateY(-50%);
     }

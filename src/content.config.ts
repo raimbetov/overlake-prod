@@ -1,9 +1,6 @@
 import { defineCollection, z } from 'astro:content';
 import { glob } from 'astro/loaders';
 
-/** A full URL, or '#' while the real one is still to come. */
-const link = z.union([z.string().url(), z.literal('#')]);
-
 /**
  * Production projects.
  *
@@ -14,31 +11,36 @@ const link = z.union([z.string().url(), z.literal('#')]);
  */
 const projects = defineCollection({
   loader: glob({ base: './src/content/projects', pattern: '**/*.md' }),
-  schema: z.object({
+  schema: ({ image }) => z.object({
     /** Display name. */
     name: z.string(),
     /** One line, shown under the name. No trailing period. */
     tagline: z.string(),
     /** Drives the status pill and its colour. */
-    status: z.enum(['alpha', 'beta', 'live', 'maintenance']),
+    status: z.enum(['pilot', 'alpha', 'beta', 'live', 'maintenance']),
     /** Ascending — controls the order projects appear in, and their index number. */
     order: z.number().int().positive(),
-    /** Year the project first went to production. */
+    /** Year work on the project started. */
     since: z.number().int(),
-    /** Short technology tags, 2–5 of them. */
+    /** Short field or technology tags, 1–5 of them. */
     stack: z.array(z.string()).min(1).max(5),
-    /** Public URL of the running thing. Omit if there is nothing to visit yet. */
-    url: link.optional(),
-    /** Public source repository, if there is one. */
-    repo: link.optional(),
+    /** Public places to go next, most useful first. The label is the link text. */
+    links: z
+      .array(z.object({ label: z.string(), href: z.string().url() }))
+      .max(3)
+      .default([]),
     /**
      * Optional headline figures. Only add these when the number is real and
      * you are happy to publish it — an empty list renders nothing.
      */
     metrics: z
       .array(z.object({ label: z.string(), value: z.string() }))
-      .max(3)
+      .max(4)
       .default([]),
+    /** Shown beside the description. With neither of these, a placeholder frame is. */
+    image: z.object({ src: image(), alt: z.string() }).optional(),
+    /** A drawn figure instead of an image; see ProjectRow for the names. */
+    diagram: z.enum(['pipeline']).optional(),
   }),
 });
 
